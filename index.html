@@ -222,7 +222,7 @@ function fecha(){okm.hidden=true;if(pos){pos();pos=null}}
 document.getElementById('okc').addEventListener('click',fecha);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!okm.hidden)fecha()});
 
-var DEST='giraomundo.viagens@gmail.com',pos=null;
+var DEST='giraomundo.employees@gmail.com.',pos=null;
 function enviar(t,D,btn,ok2){
 var txt=['*Pedido de '+t.toLowerCase()+' – Gira o Mundo*'].concat(D.map(function(x){return x[0]+': '+x[1]})).join('\n');
 var wa='https://wa.me/244975524042?text='+encodeURIComponent(txt);
