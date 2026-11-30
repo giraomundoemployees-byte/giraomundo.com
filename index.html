@@ -63,6 +63,15 @@ button.opt{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 .tick{width:76px;height:76px;border-radius:50%;background:#fff;color:#0b5ed7;display:grid;place-items:center;margin:0 auto 18px;font-size:2.6rem;font-weight:700}
 .okbox h3{margin:0 0 8px;font-size:1.35rem;font-weight:500}.okbox p{margin:0 0 14px}.okbox a{color:#fff}
 .okbox button{background:#fff;color:#0b5ed7;border:0;border-radius:999px;padding:10px 32px;font:500 .9rem "Ubuntu",sans-serif;cursor:pointer;margin-top:6px}
+.card.clk{cursor:pointer;transition:border-color .15s}.card.clk:hover{border-color:var(--accent)}
+button.more{background:none;border:0;padding:0;font:700 .9rem "Ubuntu",sans-serif;cursor:pointer;text-align:left}
+.mod{position:fixed;inset:0;background:rgba(5,20,50,.65);overflow-y:auto;padding:24px 16px;z-index:40;display:flex}.mod[hidden]{display:none}
+.modbox{position:relative;margin:auto;width:100%;max-width:860px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:28px}
+.modx{position:absolute;top:8px;right:14px;background:none;border:0;font-size:2rem;line-height:1;color:var(--muted);cursor:pointer}
+.modbox h3{margin:0 0 6px;font-size:1.4rem;font-weight:500;color:var(--navy);padding-right:32px}.modbox .nt{margin:0 0 20px;color:var(--muted);font-size:.9rem}
+.fld .grp{display:block;font-size:.85rem;margin-bottom:6px;color:var(--muted)}.fld .chk{display:flex;flex-wrap:wrap;gap:8px 20px}
+.fld .chk label{display:flex;align-items:center;gap:6px;margin:0;color:var(--text);font-size:.9rem}.fld .chk input{width:auto}
+.btn[disabled]{opacity:.6;cursor:wait}
 footer{background:var(--footer);color:#e8ecf5}
 .foot{padding-top:48px;padding-bottom:36px}
 .foot .brand b{color:#fff}
@@ -106,12 +115,13 @@ footer{background:var(--footer);color:#e8ecf5}
   <datalist id="cid"></datalist>
 </section>
 
+<div class="mod" id="mod" hidden role="dialog" aria-modal="true" aria-labelledby="modt"><div class="modbox"><button type="button" class="modx" id="modx" aria-label="Fechar">&times;</button><h3 id="modt"></h3><p class="nt">Os campos com * são obrigatórios. O pedido fica sujeito a confirmação pela nossa equipa.</p><form id="sf"></form></div></div>
 <div class="ok" id="ok" hidden role="dialog" aria-modal="true" aria-labelledby="okt">
   <div class="okbox">
-    <div class="tick" aria-hidden="true">&#10003;</div>
-    <h3 id="okt">Formulário submetido com sucesso!</h3>
-    <p>Aguarde a nossa confirmação.</p>
-    <p style="font-size:.85rem;opacity:.9">Se o WhatsApp não abriu, <a id="wl" href="#" target="_blank" rel="noopener">toque aqui para enviar o seu pedido</a>.</p>
+    <div class="tick" id="tk" aria-hidden="true">&#10003;</div>
+    <h3 id="okt">Pedido submetido com sucesso!</h3>
+    <p id="okp">Aguarde a nossa confirmação.</p>
+    <p style="font-size:.85rem;opacity:.9"><span id="okx">Se preferir, também pode enviar o pedido por WhatsApp:</span> <a id="wl" href="#" target="_blank" rel="noopener">Abrir WhatsApp</a></p>
     <button type="button" id="okc">Fechar</button>
   </div>
 </div>
@@ -152,14 +162,15 @@ footer{background:var(--footer);color:#e8ecf5}
 </footer>
 
 <script>
+var BT={bil:'Comprar bilhete',vag:'Agendar',vas:'Pedir assistência',est:'Agendar',med:'Agendar',tur:'Agendar',hot:'Reservar'};
 var S=[
-{t:"Venda de bilhetes",d:"Bilhetes de avião nacionais e internacionais."},
-{t:"Agendamento de vistos",d:"Marcamos o seu pedido de visto sem complicações."},
-{t:"Assistência de vistos",d:"Acompanhamento e apoio em todo o processo do visto."},
-{t:"Consultoria para estudantes",d:"Orientação para quem vai estudar fora do país."},
-{t:"Consultoria para médicos",d:"Apoio a profissionais de saúde que viajam para trabalhar ou formar-se."},
-{t:"Consultoria para turistas",d:"Roteiros e dicas para aproveitar o destino escolhido."},
-{t:"Reservas de hotéis",d:"Reservamos a sua estadia em qualquer parte do mundo."},
+{t:"Venda de bilhetes",k:"bil",d:"Bilhetes de avião nacionais e internacionais."},
+{t:"Agendamento de vistos",k:"vag",d:"Marcamos o seu pedido de visto sem complicações."},
+{t:"Assistência de vistos",k:"vas",d:"Acompanhamento e apoio em todo o processo do visto."},
+{t:"Consultoria para estudantes",k:"est",d:"Orientação para quem vai estudar fora do país."},
+{t:"Consultoria para médicos",k:"med",d:"Apoio a profissionais de saúde que viajam para trabalhar ou formar-se."},
+{t:"Consultoria para turistas",k:"tur",d:"Roteiros e dicas para aproveitar o destino escolhido."},
+{t:"Reservas de hotéis",k:"hot",d:"Reservamos a sua estadia em qualquer parte do mundo."},
 {t:"Voos e muito mais",d:"Peça-nos o que precisa para a sua viagem e nós tratamos."},
 {t:"Rent a car",d:"Aluguer de viaturas para os seus deslocamentos."}];
 var g=document.getElementById('grid'),q=document.getElementById('q'),c=document.getElementById('count');
@@ -167,7 +178,7 @@ function e(s){return s.replace(/[&<>"]/g,function(x){return{'&':'&amp;','<':'&lt
 function r(){var k=q.value.trim().toLowerCase();
 var l=S.filter(function(s){return(s.t+' '+s.d).toLowerCase().indexOf(k)>-1});
 g.innerHTML=l.map(function(s){var m=encodeURIComponent('Olá! Gostaria de saber mais sobre: '+s.t);
-return'<article class="card"><h2>'+e(s.t)+'</h2><p>'+e(s.d)+'</p><div class="price">Sob consulta</div><a class="more" target="_blank" rel="noopener" href="https://wa.me/244975524042?text='+m+'">Saber mais</a></article>'}).join('')||'<div class="empty">Nenhum serviço encontrado. Tente outra palavra.</div>';
+return'<article class="card'+(s.k?' clk" data-s="'+s.k:'')+'"><h2>'+e(s.t)+'</h2><p>'+e(s.d)+'</p><div class="price">Sob consulta</div>'+(s.k?'<button type="button" class="more">'+BT[s.k]+'</button>':'<a class="more" target="_blank" rel="noopener" href="https://wa.me/244975524042?text='+m+'">Saber mais</a>')+'</article>'}).join('')||'<div class="empty">Nenhum serviço encontrado. Tente outra palavra.</div>';
 c.textContent=l.length+(l.length===1?' serviço encontrado':' serviços encontrados')}
 q.addEventListener('input',r);r();
 var CID=['Luanda','Benguela','Huambo','Lubango','Cabinda','Catumbela','Soyo','Saurimo','Namibe','Menongue','Ondjiva','Malanje','Uíge','Dundo','Luena','Kuito'];
@@ -204,15 +215,67 @@ fm.hidden=false;oo.querySelectorAll('.opt').forEach(function(b){b.setAttribute('
 fm.scrollIntoView({behavior:'smooth',block:'start'})}
 bb.addEventListener('click',function(){var h=oo.hidden;oo.hidden=!h;bb.setAttribute('aria-expanded',h)});
 oo.querySelectorAll('.opt').forEach(function(b){b.addEventListener('click',function(){show(b.dataset.k)})});
-fm.addEventListener('submit',function(e){e.preventDefault();
-var L=['*Pedido de '+F[cur].t.toLowerCase()+' – Gira o Mundo*'];
-Array.prototype.forEach.call(fm.elements,function(el){if(!el.name||el.disabled||el.type==='submit')return;var v=el.value.trim();if(!v)return;if(el.type==='date')v=v.split('-').reverse().join('/');L.push(el.name+': '+v)});
-var u='https://wa.me/244975524042?text='+encodeURIComponent(L.join('\n'));
-document.getElementById('wl').href=u;window.open(u,'_blank','noopener');
-okm.hidden=false;document.getElementById('okc').focus()});
-function fecha(){okm.hidden=true;fm.hidden=true;fm.innerHTML='';cur=null;oo.querySelectorAll('.opt').forEach(function(b){b.setAttribute('aria-pressed','false')})}
+fm.addEventListener('submit',function(e){e.preventDefault();var D=[];
+Array.prototype.forEach.call(fm.elements,function(el){if(!el.name||el.disabled||el.type==='submit')return;var v=el.value.trim();if(!v)return;if(el.type==='date')v=v.split('-').reverse().join('/');D.push([el.name,v])});
+enviar(F[cur].t,D,fm.querySelector('[type=submit]'),function(){fm.hidden=true;fm.innerHTML='';cur=null;oo.querySelectorAll('.opt').forEach(function(b){b.setAttribute('aria-pressed','false')})})});
+function fecha(){okm.hidden=true;if(pos){pos();pos=null}}
 document.getElementById('okc').addEventListener('click',fecha);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!okm.hidden)fecha()});
+
+var DEST='giraomundo.viagens@gmail.com',pos=null;
+function enviar(t,D,btn,ok2){
+var txt=['*Pedido de '+t.toLowerCase()+' – Gira o Mundo*'].concat(D.map(function(x){return x[0]+': '+x[1]})).join('\n');
+var wa='https://wa.me/244975524042?text='+encodeURIComponent(txt);
+var P={_subject:'Novo pedido: '+t+' – Gira o Mundo',_template:'table',_captcha:'false','Serviço':t};
+D.forEach(function(x){P[x[0]]=x[1];if(x[0]==='E-mail')P.email=x[1]});
+var lb=btn.textContent;btn.disabled=true;btn.textContent='A enviar…';
+fetch('https://formsubmit.co/ajax/'+DEST,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(P)})
+.then(function(r){return r.json().then(function(d){return{g:r.ok&&String(d.success)!=='false',m:d.message||('Erro '+r.status)}})})
+.catch(function(){return{g:false,m:location.protocol==='file:'?'o ficheiro foi aberto no computador; abra o site publicado':'ligação bloqueada ou sem internet (verifique bloqueadores de anúncios)'}})
+.then(function(x){btn.disabled=false;btn.textContent=lb;res(x.g,t,wa,ok2,x.m)})}
+function res(good,t,wa,ok2,m){
+document.getElementById('tk').textContent=good?'\u2713':'!';
+document.getElementById('okt').textContent=good?'Pedido submetido com sucesso!':'Não foi possível enviar';
+document.getElementById('okp').textContent=good?'Recebemos o seu pedido de '+t.toLowerCase()+'. A nossa equipa vai contactá-lo em breve para confirmar.':'O envio automático falhou. Os seus dados continuam no formulário. Pode enviar o pedido por WhatsApp. Motivo: '+m+'.';
+document.getElementById('okx').textContent=good?'Se preferir, também pode enviar o pedido por WhatsApp:':'Enviar por WhatsApp:';
+document.getElementById('wl').href=wa;pos=good?ok2:null;okm.hidden=false;document.getElementById('okc').focus()}
+var N1={n:'Nome completo',t:'text',r:1,full:1},TL={n:'Telefone / WhatsApp',t:'tel',r:1},ML={n:'E-mail',t:'email'},
+OB=function(n){return{n:n||'Observações',t:'area',full:1}},
+AG=[{n:'Data pretendida para o atendimento',t:'date',r:1,fut:1},{n:'Período preferido',t:'select',r:1,o:['Manhã','Tarde']},{n:'Forma de atendimento',t:'select',r:1,o:['Presencial na agência','Chamada telefónica','WhatsApp']}],
+VT={n:'Tipo de visto',t:'select',r:1,o:['Turismo','Estudo','Trabalho','Negócios','Tratamento médico','Trânsito','Reagrupamento familiar','Outro']},
+PD={n:'País de destino',t:'text',r:1},
+SN={n:'Número de adultos',t:'number',r:1,d:1,min:1},SC={n:'Número de crianças',t:'number',d:0,min:0};
+var SV={
+vag:{t:'Agendamento de visto',f:[N1,{n:'Data de nascimento',t:'date',r:1},{n:'Nacionalidade',t:'text',r:1},{n:'Nº do passaporte',t:'text',r:1},{n:'Validade do passaporte',t:'date',r:1,fut:1},TL,ML,PD,VT,{n:'Data prevista da viagem',t:'date',fut:1},{n:'Duração prevista da estadia',t:'text',p:'Ex.: 15 dias'},{n:'Já pediu visto para este país?',t:'select',o:['Não','Sim, foi aprovado','Sim, foi recusado']}].concat(AG,[OB()])},
+vas:{t:'Assistência de visto',f:[N1,TL,ML,{n:'Nacionalidade',t:'text',r:1},PD,VT,{n:'Fase do processo',t:'select',r:1,o:['Ainda não comecei','A reunir documentos','A preencher o pedido','Pedido submetido, aguardo resposta','Visto recusado, preciso de ajuda']},{n:'Que ajuda precisa?',t:'chk',o:['Lista de documentos','Preenchimento do formulário','Carta de convite / reserva','Marcação de entrevista ou biometria','Seguro de viagem','Tradução e legalização','Recurso após recusa'],full:1}].concat(AG,[OB('Descreva a sua situação')])},
+est:{t:'Consultoria para estudantes',f:[N1,TL,ML,{n:'Último nível de estudos concluído',t:'select',r:1,o:['Ensino médio','Curso técnico','Licenciatura','Mestrado','Outro']},{n:'Nível pretendido',t:'select',r:1,o:['Curso de línguas','Ensino secundário','Curso técnico / profissional','Licenciatura','Mestrado','Doutoramento','Outro']},{n:'Curso / área pretendida',t:'text',r:1},{n:'País pretendido',t:'text',r:1},{n:'Instituição pretendida',t:'text',p:'Se já souber'},{n:'Já tem carta de aceitação?',t:'select',r:1,o:['Não','Em processo','Sim']},{n:'Início pretendido',t:'text',p:'Ex.: setembro de 2027'},{n:'Orçamento anual aproximado',t:'text'},{n:'Procura bolsa de estudo?',t:'select',o:['Sim','Não','Talvez']},{n:'Precisa de apoio com',t:'chk',o:['Candidatura à instituição','Visto de estudante','Alojamento','Bilhete de avião','Seguro','Equivalência de documentos'],full:1}].concat(AG,[OB()])},
+med:{t:'Consultoria para médicos',f:[N1,TL,ML,{n:'Especialidade',t:'text',r:1},{n:'Anos de experiência',t:'number',min:0},{n:'Objetivo da viagem',t:'select',r:1,o:['Trabalhar no estrangeiro','Especialização / formação','Estágio / observação clínica','Congresso / conferência','Validação de diploma','Outro']},PD,{n:'Inscrito na Ordem dos Médicos?',t:'select',r:1,o:['Sim','Não','Em processo']},{n:'Data prevista da viagem',t:'date',fut:1},{n:'Precisa de apoio com',t:'chk',o:['Reconhecimento de diploma','Visto de trabalho ou formação','Contacto com instituições','Alojamento','Bilhete de avião','Seguro'],full:1}].concat(AG,[OB()])},
+tur:{t:'Consultoria para turistas',f:[N1,TL,ML,{n:'Destino(s) pretendido(s)',t:'text',r:1,full:1},{n:'Tipo de viagem',t:'select',r:1,o:['Lazer / férias','Lua de mel','Família','Aventura / natureza','Religiosa','Compras','Negócios e lazer','Outro']},{n:'Data prevista de partida',t:'date',r:1,fut:1},{n:'Duração da viagem (dias)',t:'number',r:1,min:1},SN,SC,{n:'Orçamento aproximado por pessoa',t:'text'},{n:'Tem passaporte válido?',t:'select',r:1,o:['Sim','Não','Em renovação']},{n:'Precisa de',t:'chk',o:['Bilhetes de avião','Reserva de hotel','Visto','Transporte / rent a car','Seguro de viagem','Roteiro e passeios','Transfer'],full:1}].concat(AG,[OB()])},
+hot:{t:'Reserva de hotel',f:[{n:'Nome do hóspede principal',t:'text',r:1,full:1},TL,ML,{n:'Destino (cidade e país)',t:'text',r:1},{n:'Hotel pretendido',t:'text',p:'Opcional'},{n:'Check-in',t:'date',r:1,fut:1},{n:'Check-out',t:'date',r:1,fut:1,a:'Check-in'},SN,SC,{n:'Idades das crianças',t:'text'},{n:'Número de quartos',t:'number',r:1,d:1,min:1},{n:'Tipo de quarto',t:'select',o:['Individual','Duplo','Duas camas','Triplo','Família','Suíte']},{n:'Categoria',t:'select',o:['Indiferente','3 estrelas','4 estrelas','5 estrelas','Apartamento']},{n:'Orçamento aproximado por noite',t:'text'},{n:'Pretende incluir',t:'chk',o:['Pequeno-almoço','Transfer do aeroporto','Cancelamento gratuito','Wi-Fi','Estacionamento'],full:1},{n:'Como prefere ser contactado?',t:'select',r:1,o:['WhatsApp','Chamada telefónica','E-mail']},OB('Pedidos especiais')]}};
+var md=document.getElementById('mod'),sf=document.getElementById('sf'),cs=null;
+function fh2(o,i){var id='s'+i,a=' id="'+id+'" name="'+o.n+'"'+(o.r?' required':''),c;
+if(o.t==='chk')return'<div class="fld full"><span class="grp">'+o.n+'</span><div class="chk">'+o.o.map(function(x){return'<label><input type="checkbox" name="'+o.n+'" value="'+x+'"> '+x+'</label>'}).join('')+'</div></div>';
+if(o.t==='select')c='<select'+a+'>'+(o.r?'<option value="">Selecione…</option>':'')+o.o.map(function(x){return'<option>'+x+'</option>'}).join('')+'</select>';
+else if(o.t==='area')c='<textarea'+a+' rows="3"></textarea>';
+else c='<input'+a+' type="'+o.t+'"'+(o.t==='number'?' min="'+(o.min||0)+'" value="'+(o.d!=null?o.d:'')+'"':'')+(o.t==='tel'?' inputmode="tel"':'')+(o.p?' placeholder="'+o.p+'"':'')+(o.fut?' data-f="1"':'')+(o.a?' data-a="'+o.a+'"':'')+'>';
+return'<div class="fld'+(o.full?' full':'')+'"><label for="'+id+'">'+o.n+(o.r?' *':'')+'</label>'+c+'</div>'}
+function abre(k){cs=k;document.getElementById('modt').textContent=SV[k].t;
+sf.innerHTML='<div class="fg">'+SV[k].f.map(fh2).join('')+'</div><button class="btn p big" type="submit" style="margin-top:24px">Submeter pedido</button>';
+var h=new Date().toISOString().slice(0,10);sf.querySelectorAll('[data-f]').forEach(function(x){x.min=h});
+md.hidden=false;document.body.style.overflow='hidden';md.scrollTop=0}
+function fechaMod(){md.hidden=true;sf.innerHTML='';cs=null;document.body.style.overflow=''}
+sf.addEventListener('input',function(){sf.querySelectorAll('[data-a]').forEach(function(x){var y=sf.querySelector('[name="'+x.dataset.a+'"]');x.setCustomValidity(x.value&&y&&y.value&&x.value<y.value?'A data deve ser igual ou posterior a '+x.dataset.a:'')})});
+sf.addEventListener('submit',function(e){e.preventDefault();var D=[],G={};
+Array.prototype.forEach.call(sf.elements,function(el){if(!el.name||el.type==='submit')return;
+if(el.type==='checkbox'){if(!G[el.name]){G[el.name]=[];D.push([el.name,G[el.name]])}if(el.checked)G[el.name].push(el.value);return}
+var v=el.value.trim();if(!v)return;if(el.type==='date')v=v.split('-').reverse().join('/');D.push([el.name,v])});
+D=D.map(function(x){return[x[0],Array.isArray(x[1])?x[1].join(', '):x[1]]}).filter(function(x){return x[1]});
+enviar(SV[cs].t,D,sf.querySelector('[type=submit]'),fechaMod)});
+g.addEventListener('click',function(e){var c=e.target.closest('[data-s]');if(!c)return;var k=c.dataset.s;
+if(k==='bil'){oo.hidden=false;bb.setAttribute('aria-expanded','true');document.getElementById('bilhetes').scrollIntoView({behavior:'smooth'})}else abre(k)});
+document.getElementById('modx').addEventListener('click',fechaMod);
+md.addEventListener('click',function(e){if(e.target===md)fechaMod()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!md.hidden&&okm.hidden)fechaMod()});
 </script>
 </body>
 </html>
